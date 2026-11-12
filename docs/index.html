@@ -314,5 +314,176 @@
   | Bài 1 - Hello Cloud API | 2026
 </footer>
 
+
+
+<section id="bai2" style="max-width:960px;margin:40px auto;padding:24px;background:#ffffff;color:#1f2937;border:1px solid #dbeafe;border-radius:12px;line-height:1.7;">
+
+<h2 style="color:#1d4ed8;text-align:center;">
+BÀI 2. ẢO HÓA, CONTAINER VÀ MÔ PHỎNG TRUNG TÂM DỮ LIỆU
+</h2>
+
+<p><strong>Sinh viên:</strong> Phan Nhật Đăng</p>
+<p><strong>MSSV:</strong> 2324802010017</p>
+<p><strong>Ngày thực hiện:</strong> 12/11/2026</p>
+
+<h3>1. Mục tiêu thực hành</h3>
+<p>
+Đóng gói API của Bài 1 bằng Docker, chạy hai bản sao,
+giới hạn tài nguyên CPU và RAM, phát hành image lên
+GitHub Container Registry và mô phỏng chính sách lập
+lịch máy ảo, Cloudlet bằng CloudSim Plus.
+</p>
+
+<h3>2. Kết quả triển khai Docker</h3>
+<p>
+API Node.js được đóng gói thành image notes-api:1.0.
+Container notes1 chạy ở cổng 3000; notes2 chạy ở cổng
+3001, giới hạn 0,5 CPU và 128 MiB RAM.
+Cả hai trả về JSON hợp lệ và có hostname khác nhau.
+</p>
+<p>
+<strong>GHCR:</strong>
+<a href="https://github.com/users/SiriusNoPro/packages/container/package/notes-api">
+notes-api 1.0 – Public
+</a>.
+Image đã được kéo lại thành công sau khi đăng xuất GHCR.
+</p>
+
+<h3>3. Bảng so sánh VM và Container</h3>
+
+<table border="1" cellpadding="9" cellspacing="0" style="width:100%;border-collapse:collapse;">
+<thead style="background:#dbeafe;">
+<tr><th>Tiêu chí</th><th>Codespace</th><th>Container notes2</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>Thời gian khởi động</td>
+<td>Khoảng 15 phút để Terminal sẵn sàng trong Bài 1</td>
+<td>0,422 giây với tác vụ Node.js ngắn</td>
+</tr>
+<tr>
+<td>Kích thước</td>
+<td>Chưa đo kích thước VM; 15 GB-tháng là hạn mức lưu trữ theo đề bài</td>
+<td>Image: 251 MB Disk Usage; 63,3 MB Content Size</td>
+</tr>
+<tr>
+<td>Nhân hệ điều hành</td>
+<td>VM nền có kernel riêng với máy chủ vật lý</td>
+<td>Chia sẻ kernel 6.8.0-1070-azure với Docker host</td>
+</tr>
+<tr>
+<td>Mức cô lập</td>
+<td>VM nền kết hợp môi trường dev container</td>
+<td>Namespaces và cgroups; giới hạn CPU/RAM riêng</td>
+</tr>
+</tbody>
+</table>
+
+<p><em>
+Lưu ý: Thời gian cấp phát Codespace và thời gian chạy
+container được đo bằng hai phương pháp khác nhau.
+Không sử dụng hai con số này để kết luận tỷ lệ
+chênh lệch hiệu năng chính xác.
+</em></p>
+
+<h3>4. Giới hạn tài nguyên thực tế</h3>
+<p>
+Docker stats ghi nhận notes2 sử dụng khoảng 12,84 MiB
+RAM trên giới hạn 128 MiB (10,03%). Docker inspect
+xác nhận Memory=134217728 bytes và NanoCPUs=500000000.
+Trong khi đó API vẫn báo 2 CPU và 7,8 GB RAM.
+</p>
+
+<h3>5. Mô phỏng CloudSim Plus</h3>
+<p>
+Sử dụng Java 25, Maven 3.10.0 và BasicFirstExample.
+Để tránh thiếu tài nguyên khi tăng số Cloudlet,
+các lần chạy so sánh được chuẩn hóa cùng mức sử dụng:
+CPU 50%, RAM 20%, Bandwidth 20%.
+Đây là thay đổi có chủ đích so với ví dụ gốc.
+</p>
+
+<table border="1" cellpadding="9" cellspacing="0" style="width:100%;border-collapse:collapse;">
+<thead style="background:#dbeafe;">
+<tr>
+<th>Lần</th><th>Thay đổi</th>
+<th>Cloudlet hoàn thành</th><th>FinishTime cuối</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>Cấu hình cơ sở</td><td>4/4</td><td>20,1 giây</td></tr>
+<tr><td>1</td><td>Nhân đôi VMS</td><td>4/4</td><td>45,6 giây</td></tr>
+<tr><td>2</td><td>Nhân đôi CLOUDLETS</td><td>8/8</td><td>40,1 giây</td></tr>
+<tr><td>3</td><td>CloudletSchedulerSpaceShared</td><td>4/4</td><td>20,1 giây</td></tr>
+</tbody>
+</table>
+
+<h3>6. Nhận xét kết quả mô phỏng</h3>
+<p>
+Lần 1: Khi tăng từ 2 lên 4 VM, thời gian hoàn thành
+Cloudlet cuối tăng từ 20,1 lên 45,6 giây. Máy chủ có
+8 lõi và mỗi VM cần 4 lõi nên không đủ năng lực cấp
+phát đồng thời cả 4 VM. Các Cloudlet bắt đầu muộn hơn.
+</p>
+<p>
+Lần 2: Tăng từ 4 lên 8 Cloudlet làm thời gian hoàn thành
+cuối tăng lên 40,1 giây. Cả 8 tác vụ hoàn thành sau
+khi chuẩn hóa mức sử dụng RAM và băng thông.
+</p>
+<p>
+Lần 3: SpaceShared cho kết quả 20,1 giây, bằng TimeShared.
+Trong cấu hình này, các Cloudlet được gán trên mỗi VM
+có tổng yêu cầu lõi không vượt quá 4 lõi của VM nên
+có thể cùng thực thi, không cần xếp hàng chờ lõi.
+</p>
+
+<h3>7. Câu hỏi phản biện</h3>
+
+<h4>Câu 1. Vì sao notes2 vẫn báo RAM máy chủ?</h4>
+<p>
+API sử dụng os.totalmem() và os.cpus(), có thể đọc
+thông tin phần cứng do hệ điều hành nền cung cấp
+thay vì phản ánh giới hạn cgroups. Docker đã giới hạn
+notes2 ở 128 MiB RAM và 0,5 CPU.
+Ứng dụng Node.js và Java cần kiểm soát mức sử dụng
+bộ nhớ của runtime, heap và các thư viện để tránh
+vượt giới hạn và bị hệ thống dừng.
+</p>
+
+<h4>Câu 2. TimeShared và SpaceShared khác nhau ra sao?</h4>
+<p>
+TimeShared cho nhiều Cloudlet chia sẻ thời gian CPU.
+SpaceShared cấp phát lõi cho các Cloudlet; tác vụ
+không đủ lõi sẽ phải chờ. Trong kết quả thực nghiệm,
+hai chính sách cùng đạt 20,1 giây vì tải chưa gây
+tranh chấp lõi. Với gói giá rẻ kiểu best-effort,
+nhà cung cấp có thể ưu tiên chia sẻ tài nguyên để
+nâng hiệu suất sử dụng, nhưng cần chấp nhận biến
+động hiệu năng và kiểm soát chất lượng dịch vụ.
+</p>
+
+<h4>Câu 3. Mô phỏng giúp ích gì trước khi thuê hạ tầng?</h4>
+<p>
+CloudSim Plus cho phép thử số lượng máy chủ, máy ảo,
+khối lượng tác vụ và chính sách lập lịch trước khi
+thuê hạ tầng thực tế. Qua đó có thể nhận biết
+nguy cơ thiếu tài nguyên và ước lượng thời gian
+hoàn thành. Tuy nhiên, kết quả có thể sai lệch do
+mô hình hóa đơn giản, biến động tải, mạng,
+chi phí vận hành và lỗi phần cứng thực tế.
+</p>
+
+<h3>8. Kết luận</h3>
+<p>
+Bài thực hành chứng minh cách đóng gói ứng dụng
+bằng Docker, kiểm soát tài nguyên thông qua cgroups
+và phát hành image công khai trên GHCR.
+CloudSim Plus cho thấy hiệu quả xử lý phụ thuộc
+không chỉ vào số VM mà còn vào tài nguyên máy chủ,
+khối lượng tác vụ và chính sách lập lịch.
+</p>
+
+</section>
+
 </body>
 </html>
