@@ -1,0 +1,13 @@
+
+=== KET QUA DO CHI MUC ===
+Truy van: { tags: "docker" }
+┌─────────────────┬──────────────┬──────────────┬──────────┬────┐
+│ (index)         │ docsExamined │ keysExamined │ returned │ ms │
+├─────────────────┼──────────────┼──────────────┼──────────┼────┤
+│ Quet toan bo    │ 2001         │ 0            │ 571      │ 1  │
+│ Dung chi muc    │ 571          │ 571          │ 571      │ 1  │
+│ MongoDB tu chon │ 571          │ 571          │ 571      │ 0  │
+└─────────────────┴──────────────┴──────────────┴──────────┴────┘
+Ty so giam docsExamined: 3.50 lan
+Ty le giam: 71.46%
+Luu y: ms khong phai phep do benchmark day du.
