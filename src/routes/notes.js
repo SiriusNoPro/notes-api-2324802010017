@@ -1,10 +1,12 @@
-
 const express = require('express');
 const multer = require('multer');
 const Note = require('../models/note');
 const { bucket } = require('../storage');
+const requireAuth = require('../middleware/auth');
 
 const router = express.Router();
+
+router.use(requireAuth);
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -13,11 +15,15 @@ const upload = multer({
   }
 });
 
-// 1. READ - Lấy danh sách ghi chú
+// 1. GET - Danh sach ghi chu
 router.get('/', async (req, res) => {
-  const filter = req.query.tag
-    ? { tags: String(req.query.tag) }
-    : {};
+  const filter = {
+    owner: req.user.sub
+  };
+
+  if (req.query.tag) {
+    filter.tags = String(req.query.tag);
+  }
 
   const notes = await Note.find(filter)
     .sort({ createdAt: -1 })
@@ -26,9 +32,12 @@ router.get('/', async (req, res) => {
   res.json(notes);
 });
 
-// 2. READ - Lấy ghi chú theo ID
+// 2. GET - Chi tiet ghi chu
 router.get('/:id', async (req, res) => {
-  const note = await Note.findById(req.params.id);
+  const note = await Note.findOne({
+    _id: req.params.id,
+    owner: req.user.sub
+  });
 
   if (!note) {
     return res.status(404).json({
@@ -39,26 +48,34 @@ router.get('/:id', async (req, res) => {
   res.json(note);
 });
 
-// 3. CREATE - Tạo ghi chú
+// 3. POST - Tao ghi chu
 router.post('/', async (req, res) => {
   const { title, content, tags } = req.body ?? {};
 
   const note = await Note.create({
     title,
     content,
-    tags
+    tags,
+    owner: req.user.sub
   });
 
   res.status(201).json(note);
 });
 
-// 4. UPDATE - Cập nhật ghi chú
+// 4. PUT - Cap nhat ghi chu
 router.put('/:id', async (req, res) => {
   const { title, content, tags } = req.body ?? {};
 
-  const note = await Note.findByIdAndUpdate(
-    req.params.id,
-    { title, content, tags },
+  const note = await Note.findOneAndUpdate(
+    {
+      _id: req.params.id,
+      owner: req.user.sub
+    },
+    {
+      title,
+      content,
+      tags
+    },
     {
       new: true,
       runValidators: true
@@ -74,11 +91,12 @@ router.put('/:id', async (req, res) => {
   res.json(note);
 });
 
-// 5. DELETE - Xóa ghi chú
+// 5. DELETE - Xoa ghi chu
 router.delete('/:id', async (req, res) => {
-  const note = await Note.findByIdAndDelete(
-    req.params.id
-  );
+  const note = await Note.findOneAndDelete({
+    _id: req.params.id,
+    owner: req.user.sub
+  });
 
   if (!note) {
     return res.status(404).json({
@@ -89,24 +107,25 @@ router.delete('/:id', async (req, res) => {
   res.status(204).end();
 });
 
-// 6. UPLOAD - Tải tệp lên Supabase
+// 6. UPLOAD - Tai tep len Supabase
 router.post(
   '/:id/attachment',
   upload.single('file'),
   async (req, res) => {
-    if (!req.file) {
-      return res.status(400).json({
-        error: 'Thiếu tệp ở trường "file"'
-      });
-    }
-
-    const note = await Note.findById(
-      req.params.id
-    );
+    const note = await Note.findOne({
+      _id: req.params.id,
+      owner: req.user.sub
+    });
 
     if (!note) {
       return res.status(404).json({
         error: 'Không tìm thấy ghi chú'
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        error: 'Thiếu tệp ở trường "file"'
       });
     }
 

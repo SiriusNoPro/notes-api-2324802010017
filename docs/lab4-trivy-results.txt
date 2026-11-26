@@ -1,0 +1,26 @@
+===== LAB 4 - TRIVY SECURITY COMPARISON =====
+Student: Phan Nhat Dang
+Student ID: 2324802010017
+Scan date: 2026-11-26T07:29:40.534Z
+
+===== FINAL COMPARISON TABLE =====
+┌─────────┬──────────────────┬───────────┬──────┬──────────┐
+│ (index) │ Image            │ Size (MB) │ HIGH │ CRITICAL │
+├─────────┼──────────────────┼───────────┼──────┼──────────┤
+│ 0       │ 'node:22-alpine' │ '288.81'  │ 10   │ 0        │
+│ 1       │ 'node:22'        │ '1673.66' │ 479  │ 20       │
+└─────────┴──────────────────┴───────────┴──────┴──────────┘
+
+===== ANALYSIS =====
+Alpine size reduction: 82.74%
+Full / Alpine size ratio: 5.80x
+Alpine HIGH + CRITICAL: 10
+Full HIGH + CRITICAL: 499
+
+===== MARKDOWN TABLE =====
+| Image | Size (MB) | HIGH | CRITICAL |
+|---|---:|---:|---:|
+| node:22-alpine | 288.81 | 10 | 0 |
+| node:22 | 1673.66 | 479 | 20 |
+
+TRIVY COMPARISON COMPLETED

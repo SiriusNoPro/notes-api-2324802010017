@@ -1,13 +1,36 @@
-
 const express = require('express');
 const os = require('os');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const mongoose = require('mongoose');
+
 const notesRouter = require('./routes/notes');
+const authRouter = require('./routes/auth');
+
+mongoose.set('sanitizeFilter', true);
 
 const app = express();
 
-app.use(express.json());
+app.set('trust proxy', 1);
 
-// API của Bài 1
+app.use(helmet());
+
+app.use(express.json({
+  limit: '100kb'
+}));
+
+app.use(
+  '/auth',
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 20,
+    standardHeaders: true,
+    legacyHeaders: false
+  }),
+  authRouter
+);
+
+// Hello Cloud - Lab 1
 app.get('/', (req, res) => {
   res.json({
     message: 'Xin chào từ đám mây!',
@@ -22,22 +45,42 @@ app.get('/', (req, res) => {
   });
 });
 
-// API của Bài 3
+// Notes API - Lab 3 + Lab 4
 app.use('/notes', notesRouter);
 
-// Middleware xử lý lỗi
+// Error handling
 app.use((err, req, res, next) => {
-  console.error(err);
+  console.error(
+    'API error:',
+    err.name || 'Error',
+    err.code || ''
+  );
 
-  const clientError =
+  if (err.code === 11000) {
+    return res.status(409).json({
+      error: 'Dữ liệu đã tồn tại'
+    });
+  }
+
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({
+      error: 'Dữ liệu gửi lên quá lớn'
+    });
+  }
+
+  if (
     ['ValidationError', 'CastError'].includes(err.name) ||
     err.code === 'LIMIT_FILE_SIZE' ||
-    (err instanceof SyntaxError && err.status === 400);
+    err.name === 'MulterError' ||
+    err.type === 'entity.parse.failed'
+  ) {
+    return res.status(400).json({
+      error: 'Dữ liệu không hợp lệ'
+    });
+  }
 
-  res.status(clientError ? 400 : 500).json({
-    error: clientError
-      ? err.message
-      : 'Lỗi máy chủ'
+  res.status(500).json({
+    error: 'Lỗi máy chủ'
   });
 });
 
